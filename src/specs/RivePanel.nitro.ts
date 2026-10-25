@@ -1,10 +1,11 @@
-import type { HybridObject } from 'react-native-nitro-modules'
+import { Android, type HybridObject } from 'react-native-nitro-modules'
 
 export type RiveFit = 'contain' | 'cover' | 'fill'
 export type RivePointerPhase = 'down' | 'move' | 'up' | 'cancel'
 
 /** Android Surface renderer. Pointer positions are artboard coordinates. */
-export interface RivePanel extends HybridObject<{ android: 'kotlin' }> {
+@Android({ language: 'kotlin', implementation: { className: 'HybridRivePanel' } })
+export declare class RivePanel extends HybridObject {
   readonly artboardWidth: number
   readonly artboardHeight: number
   readonly surfaceAttached: boolean
@@ -23,3 +24,5 @@ export interface RivePanel extends HybridObject<{ android: 'kotlin' }> {
   fireTrigger(name: string): void
   setActive(active: boolean): void
 }
+
+export * from '#nitro/RivePanel'

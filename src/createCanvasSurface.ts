@@ -1,5 +1,4 @@
-import { NitroModules } from 'react-native-nitro-modules'
-import type { CanvasSurface, CanvasSurfaceFactory, CanvasBackingRoute } from './specs/CanvasSurface.nitro'
+import { CanvasSurfaceFactory, type CanvasSurface, type CanvasBackingRoute } from './specs/CanvasSurface.nitro'
 
 
 export interface CreateCanvasSurfaceOptions {
@@ -24,7 +23,8 @@ export interface CreateCanvasSurfaceOptions {
 export function createCanvasSurface(
   opts: CreateCanvasSurfaceOptions
 ): CanvasSurface {
-  const factory = NitroModules.createHybridObject<CanvasSurfaceFactory>('CanvasSurfaceFactory')
+  // Nitro V1: the spec class is constructible (replaces createHybridObject).
+  const factory = new CanvasSurfaceFactory()
   return factory.create(
     opts.width,
     opts.height,

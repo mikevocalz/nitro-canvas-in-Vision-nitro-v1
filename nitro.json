@@ -1,36 +1,13 @@
 {
   "$schema": "https://nitro.margelo.com/nitro.schema.json",
-  "cxxNamespace": [
-    "nitrocanvasinVision"
-  ],
-  "ios": {
-    "iosModuleName": "NitroCanvasInVision"
+  "environment": "react-native",
+  "cxxNamespace": ["nitrocanvasinVision"],
+  "apple": {
+    "moduleName": "NitroCanvasInVision"
   },
   "android": {
-    "androidNamespace": [
-      "nitrocanvasinVision"
-    ],
-    "androidCxxLibName": "NitroCanvasInVision"
+    "namespace": ["nitrocanvasinVision"],
+    "cxxLibName": "NitroCanvasInVision"
   },
-  "autolinking": {
-    "CanvasSurfaceFactory": {
-      "ios": {
-        "language": "swift",
-        "implementationClassName": "HybridCanvasSurfaceFactory"
-      },
-      "android": {
-        "language": "kotlin",
-        "implementationClassName": "HybridCanvasSurfaceFactory"
-      }
-    },
-    "RivePanelFactory": {
-      "android": {
-        "language": "kotlin",
-        "implementationClassName": "HybridRivePanelFactory"
-      }
-    }
-  },
-  "ignorePaths": [
-    "**/node_modules"
-  ]
+  "ignorePaths": ["**/node_modules"]
 }

@@ -1,6 +1,5 @@
-import { NitroModules } from 'react-native-nitro-modules'
 import type { CanvasSurface } from './specs/CanvasSurface.nitro'
-import type { RivePanelFactory } from './specs/RivePanelFactory.nitro'
+import { RivePanelFactory } from './specs/RivePanelFactory.nitro'
 import type { RivePanel, RiveFit } from './specs/RivePanel.nitro'
 import type { RiveRuntime } from './producers/RiveProducer'
 
@@ -23,7 +22,8 @@ export async function createRiveCanvasRuntime(
   if (surface.route !== 'surface-texture') {
     throw new Error("Native Rive requires androidRoute: 'surface-texture'")
   }
-  const factory = NitroModules.createHybridObject<RivePanelFactory>('RivePanelFactory')
+  // Nitro V1: Android-only class; `new` throws on Apple, as createHybridObject did.
+  const factory = new RivePanelFactory()
   const panel = await factory.create(surface.id, options.rivBytes,
     options.artboard, options.stateMachine, options.fit ?? 'contain')
   return {
