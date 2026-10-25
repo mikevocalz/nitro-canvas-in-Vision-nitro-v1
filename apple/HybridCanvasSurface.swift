@@ -2,8 +2,9 @@ import Foundation
 import CoreVideo
 import IOSurface
 import NitroModules
+import NitroCanvasInVisionCBridge
 
-class HybridCanvasSurface: HybridCanvasSurfaceSpec {
+final class HybridCanvasSurface: HybridCanvasSurfaceSpec {
     private let surfaceId: Int32
     private let storedRoute: CanvasBackingRoute
     private var pixelWidth: Int
@@ -15,7 +16,7 @@ class HybridCanvasSurface: HybridCanvasSurfaceSpec {
     private var liveIOSurface: IOSurfaceRef
 
     init(width: Int, height: Int, sRGB: Bool, iosurface: IOSurfaceRef,
-         route: CanvasBackingRoute) {
+         route: CanvasBackingRoute) throws {
         self.pixelWidth    = width
         self.pixelHeight   = height
         self.isSRGB        = sRGB
@@ -26,7 +27,7 @@ class HybridCanvasSurface: HybridCanvasSurfaceSpec {
                                                             : CIV_ROUTE_AHB
         self.surfaceId = Int32(CIVAllocate(Int32(width), Int32(height), sRGB, civRoute))
 
-        super.init()
+        try super.init()
         publishCurrentHandle()
     }
 
@@ -75,7 +76,11 @@ class HybridCanvasSurface: HybridCanvasSurfaceSpec {
         // the way in. Per-row to honor IOSurface's bytesPerRow alignment.
         let bytesPerRow = IOSurfaceGetBytesPerRow(surface)
         let dstBase = IOSurfaceGetBaseAddress(surface).assumingMemoryBound(to: UInt8.self)
-        let src = pixels.data
+        // Nitro V1: ArrayBuffer.data is optional (nil for an empty buffer).
+        guard let src = pixels.data else {
+            throw NSError(domain: "nitro-canvas-in-Vision", code: -3,
+                          userInfo: [NSLocalizedDescriptionKey: "submitFrame: pixel buffer has no backing memory."])
+        }
         let rowBytes = pixelWidth * 4
         for y in 0..<pixelHeight {
             let dstRow = dstBase.advanced(by: y * bytesPerRow)
@@ -130,7 +135,7 @@ class HybridCanvasSurface: HybridCanvasSurfaceSpec {
         CIVDispatchInput(surfaceId, civPhase, Float(uvX), Float(uvY))
     }
 
-    func dispose() throws {
+    func dispose() {
         disposeSurface()
     }
 

@@ -1,11 +1,8 @@
-import type { HybridObject } from 'react-native-nitro-modules';
+import { type HybridObject } from 'react-native-nitro-modules';
 export type PointerPhase = 'down' | 'move' | 'up';
 /** On Android: which import route the native side uses. iOS/visionOS always use IOSurface. */
 export type CanvasBackingRoute = 'ahb' | 'surface-texture';
-export interface CanvasSurface extends HybridObject<{
-    ios: 'swift';
-    android: 'kotlin';
-}> {
+export declare class CanvasSurface extends HybridObject {
     readonly id: number;
     readonly width: number;
     readonly height: number;
@@ -45,9 +42,9 @@ export interface CanvasSurface extends HybridObject<{
     /** uvX/uvY ∈ [0,1], origin top-left. Native side maps to producer pixels. */
     dispatchInput(phase: PointerPhase, uvX: number, uvY: number): void;
 }
-export interface CanvasSurfaceFactory extends HybridObject<{
-    ios: 'swift';
-    android: 'kotlin';
-}> {
+export declare class CanvasSurfaceFactory extends HybridObject {
+    constructor();
     create(width: number, height: number, scale: number, sRGB: boolean, androidRoute: CanvasBackingRoute): CanvasSurface;
 }
+export * from '#nitro/CanvasSurface';
+export * from '#nitro/CanvasSurfaceFactory';

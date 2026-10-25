@@ -1,3 +1,4 @@
+import 'react-native-nitro-modules';
 export type { CanvasSurface, CanvasBackingRoute, PointerPhase } from './specs/CanvasSurface.nitro';
 export * from './createCanvasSurface';
 export * from './createRiveCanvasRuntime';

@@ -2,8 +2,9 @@ import Foundation
 import CoreVideo
 import IOSurface
 import NitroModules
+import NitroCanvasInVisionCBridge
 
-class HybridCanvasSurfaceFactory: HybridCanvasSurfaceFactorySpec {
+final class HybridCanvasSurfaceFactory: HybridCanvasSurfaceFactorySpec {
     func create(width: Double, height: Double, scale: Double,
                 sRGB: Bool, androidRoute: CanvasBackingRoute) throws -> any HybridCanvasSurfaceSpec {
         guard width.isFinite, height.isFinite, scale.isFinite,
@@ -31,7 +32,7 @@ class HybridCanvasSurfaceFactory: HybridCanvasSurfaceFactorySpec {
             ])
         }
 
-        return HybridCanvasSurface(width: pixelWidth, height: pixelHeight,
+        return try HybridCanvasSurface(width: pixelWidth, height: pixelHeight,
                                    sRGB: sRGB, iosurface: iosurface,
                                    route: androidRoute)
     }

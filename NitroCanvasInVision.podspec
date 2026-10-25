@@ -2,6 +2,8 @@ require "json"
 
 package = JSON.parse(File.read(File.join(__dir__, "package.json")))
 
+# Nitro V1 builds iOS through SwiftPM (Package.swift). This podspec only lets
+# the React Native CLI discover the library; it lists no sources.
 Pod::Spec.new do |s|
   s.name         = "NitroCanvasInVision"
   s.version      = package["version"]
@@ -9,29 +11,10 @@ Pod::Spec.new do |s|
   s.homepage     = package["homepage"]
   s.license      = package["license"]
   s.authors      = package["author"]
-
-  s.platforms    = { :ios => min_ios_version_supported, :visionos => 1.0 }
   s.source       = { :git => "https://github.com/mrousavy/nitro.git", :tag => "#{s.version}" }
 
-  s.source_files = [
-    # Implementation (Swift)
-    "ios/**/*.{swift}",
-    # Autolinking/Registration (Objective-C++)
-    "ios/**/*.{m,mm}",
-    # Implementation (C++ objects)
-    "cpp/**/*.{h,hpp,cpp}",
-  ]
-
-  # Swift imports the pure-C facade through this pod's generated module.
-  # The C++ registry header remains private; it is not a Swift API.
-  s.public_header_files = ['cpp/CanvasInViroCBridge.h']
-  s.private_header_files = ['cpp/CanvasInViroCore.h']
-  s.frameworks = ['IOSurface', 'CoreVideo']
-
-  load 'nitrogen/generated/ios/NitroCanvasInVision+autolinking.rb'
-  add_nitrogen_files(s)
-
-  s.dependency 'React-jsi'
-  s.dependency 'React-callinvoker'
-  install_modules_dependencies(s)
+  s.ios.deployment_target = "16.0"
+  s.osx.deployment_target = "13.0"
+  s.tvos.deployment_target = "16.0"
+  s.visionos.deployment_target = "1.0"
 end
