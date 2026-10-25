@@ -1,6 +1,8 @@
 package com.margelo.nitro.nitrocanvasinVision
 
 import android.os.Handler
+import com.margelo.nitro.core.Callback
+import com.margelo.nitro.core.callAndForget
 import android.os.Looper
 import android.os.Parcel
 import android.view.Surface
@@ -21,6 +23,9 @@ internal class HybridRivePanel(
     stateMachineName: String?,
     fit: RiveFit,
 ) : HybridRivePanelSpec(), CanvasSourceSurfaces.Listener {
+    // Nitro V1: every implementation provides the spec Companion (no statics here).
+    internal companion object : HybridRivePanelSpec.Companion
+
     private val disposed = AtomicBoolean(false)
     private val active = AtomicBoolean(true)
     private var pointerPressed = false // guarded by file.lock
@@ -48,7 +53,7 @@ internal class HybridRivePanel(
         artboard.stateMachineCount > 0 -> artboard.stateMachine(0)
         else -> null
     }.also { it?.viewModelInstance = viewModel }
-    private data class NumberObserver(val callback: (Double) -> Unit, var last: Double)
+    private data class NumberObserver(val callback: Callback<(value: Double) -> Unit>, var last: Double)
     private val numberObservers = mutableMapOf<String, NumberObserver>()
     private val renderFit = when (fit) {
         RiveFit.CONTAIN -> Fit.CONTAIN
@@ -168,7 +173,7 @@ internal class HybridRivePanel(
     override fun getString(name: String): String = read {
         requireNotNull(viewModel) { "No Rive view model" }.getStringProperty(name).value
     }
-    override fun observeNumber(name: String, callback: ((Double) -> Unit)?) {
+    override fun observeNumber(name: String, callback: Callback<(value: Double) -> Unit>?) {
         read {
             if (callback == null) numberObservers.remove(name)
             else {
@@ -192,7 +197,7 @@ internal class HybridRivePanel(
                 }
             }
         }
-        for ((callback, value) in pending) if (!disposed.get()) callback(value)
+        for ((callback, value) in pending) if (!disposed.get()) callback.callAndForget(value)
     }
 
     private fun change(block: () -> Unit) {

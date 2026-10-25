@@ -8,7 +8,7 @@ import com.margelo.nitro.core.Promise
 
 @androidx.annotation.Keep
 @com.facebook.proguard.annotations.DoNotStrip
-internal class HybridRivePanelFactory : HybridRivePanelFactorySpec() {
+class HybridRivePanelFactory : HybridRivePanelFactorySpec() {
     override fun create(surfaceId: Double, bytes: ArrayBuffer, artboard: String?,
                         stateMachine: String?, fit: RiveFit): Promise<HybridRivePanelSpec> {
         require(surfaceId.isFinite() && surfaceId > 0 && surfaceId <= Int.MAX_VALUE && surfaceId % 1.0 == 0.0)
@@ -34,5 +34,10 @@ internal class HybridRivePanelFactory : HybridRivePanelFactorySpec() {
         }
     }
 
-    companion object { private var initialized = false }
+    companion object : HybridRivePanelFactorySpec.Companion {
+        // Backs JS `new RivePanelFactory()` (Nitro V1).
+        override fun constructor(): HybridRivePanelFactory = HybridRivePanelFactory()
+
+        private var initialized = false
+    }
 }

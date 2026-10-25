@@ -1,9 +1,7 @@
-project(NitroCanvasInVision)
-cmake_minimum_required(VERSION 3.9.0)
+cmake_minimum_required(VERSION 3.22.1)
+project(NitroCanvasInVision LANGUAGES C CXX)
 
-set (PACKAGE_NAME NitroCanvasInVision)
-set (CMAKE_VERBOSE_MAKEFILE ON)
-set (CMAKE_CXX_STANDARD 20)
+set(PACKAGE_NAME NitroCanvasInVision)
 
 # Define C++ library and add all sources
 add_library(${PACKAGE_NAME} SHARED
@@ -12,22 +10,23 @@ add_library(${PACKAGE_NAME} SHARED
         ../cpp/CanvasInViroCore.cpp
         ../cpp/CanvasInViroCBridge.cpp
 )
+target_compile_features(${PACKAGE_NAME} PUBLIC cxx_std_20)
 
-# Add Nitrogen specs :)
-include(${CMAKE_SOURCE_DIR}/../nitrogen/generated/android/NitroCanvasInVision+autolinking.cmake)
+# Nitrogen V1 specs: generated sources, include dirs, fbjni / NitroModules /
+# ReactAndroid links and Folly definitions, all scoped to this target.
+include(${CMAKE_CURRENT_SOURCE_DIR}/../nitrogen/generated/android/NitroCanvasInVision+autolinking.cmake)
 
-# Set up local includes
-include_directories(
+# Local includes. cpp/include holds the pure-C facade that Swift also imports.
+target_include_directories(${PACKAGE_NAME} PRIVATE
         "src/main/cpp"
         "../cpp"
+        "../cpp/include"
 )
 
 find_library(LOG_LIB log)
-
 find_library(EGL_LIB    EGL)
 find_library(GLES_LIB   GLESv2)
 
-# Link all libraries together
 target_link_libraries(
         ${PACKAGE_NAME}
         ${LOG_LIB}

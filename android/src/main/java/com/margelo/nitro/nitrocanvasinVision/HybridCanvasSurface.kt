@@ -138,7 +138,8 @@ internal class HybridCanvasSurface(
         }
     }
 
-    private companion object {
+    // Nitro V1: the spec bridge reads this Companion, so it cannot be private.
+    internal companion object : HybridCanvasSurfaceSpec.Companion {
         // Must match CIVRoute / CIVPhase values in cpp/CanvasInViroCBridge.h.
         const val CIV_ROUTE_AHB             = 0
         const val CIV_ROUTE_SURFACE_TEXTURE = 1

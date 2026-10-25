@@ -5,7 +5,11 @@ import android.os.Build
 
 // Picks Route B when available (HardwareBuffer + GPU usage flags), falls
 // back to Route A. The producer owns the SurfaceTexture under Route A.
-internal class HybridCanvasSurfaceFactory : HybridCanvasSurfaceFactorySpec() {
+class HybridCanvasSurfaceFactory : HybridCanvasSurfaceFactorySpec() {
+    companion object : HybridCanvasSurfaceFactorySpec.Companion {
+        // Backs JS `new CanvasSurfaceFactory()` (Nitro V1).
+        override fun constructor(): HybridCanvasSurfaceFactory = HybridCanvasSurfaceFactory()
+    }
 
     override fun create(
         width: Double, height: Double, scale: Double,
