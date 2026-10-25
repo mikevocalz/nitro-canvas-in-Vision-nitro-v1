@@ -46,8 +46,9 @@ struct InputEvent {
 };
 
 // submitFrame() and consumeIfDirty() may run on different threads (producer
-// GPU submission vs Viro render). They sync via _frameSeq / _consumedSeq;
-// _payloadMutex covers the payload swap. Input queue is mutex-protected.
+// GPU submission vs Viro render). _payloadMutex protects both payload and
+// sequence publication/consumption, including resize and disposal checks.
+// Input sequence assignment and queue insertion share _inputMutex.
 class CanvasInViroCore {
 public:
     static std::shared_ptr<CanvasInViroCore> allocate(int width, int height,
@@ -73,7 +74,8 @@ public:
     // Latest payload if changed since the previous call.
     std::optional<SharedHandlePayload> consumeIfDirty();
 
-    // Bumps frame seq so any in-flight consumer payload with stale dims is dropped.
+    // Invalidates the stored payload until a matching replacement is submitted.
+    // Already consumed GPU handles still require platform lifetime synchronization.
     void resize(int width, int height);
 
     void dispatchInput(PointerPhase phase, float uvX, float uvY);

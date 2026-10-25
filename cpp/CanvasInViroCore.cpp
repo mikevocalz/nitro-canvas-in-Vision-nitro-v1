@@ -1,4 +1,5 @@
 #include "CanvasInViroCore.h"
+#include <cmath>
 
 namespace nitrocanvasinVision {
 
@@ -24,6 +25,7 @@ int nextId() {
 
 std::shared_ptr<CanvasInViroCore> CanvasInViroCore::allocate(int width, int height,
                                                               bool sRGB, BackingRoute route) {
+    if (width <= 0 || height <= 0) return nullptr;
     int id = nextId();
     auto core = std::shared_ptr<CanvasInViroCore>(
         new CanvasInViroCore(id, width, height, sRGB, route));
@@ -33,10 +35,15 @@ std::shared_ptr<CanvasInViroCore> CanvasInViroCore::allocate(int width, int heig
 }
 
 std::shared_ptr<CanvasInViroCore> CanvasInViroCore::lookup(int id) {
-    std::lock_guard<std::mutex> lock(registryMutex());
-    auto it = registry().find(id);
-    if (it == registry().end()) return nullptr;
-    return it->second.lock();
+    std::shared_ptr<CanvasInViroCore> core;
+    {
+        std::lock_guard<std::mutex> lock(registryMutex());
+        auto it = registry().find(id);
+        if (it == registry().end()) return nullptr;
+        core = it->second.lock();
+    }
+    // Release the registry lock before potentially dropping the last owner.
+    return core && !core->isDisposed() ? core : nullptr;
 }
 
 CanvasInViroCore::CanvasInViroCore(int id, int width, int height, bool sRGB, BackingRoute route)
@@ -65,51 +72,55 @@ void CanvasInViroCore::dispose() {
 }
 
 void CanvasInViroCore::submitFrame(const SharedHandlePayload &payload) {
+    std::lock_guard<std::mutex> lock(_payloadMutex);
     if (_disposed.load(std::memory_order_acquire)) return;
-    {
-        std::lock_guard<std::mutex> lock(_payloadMutex);
-        _payload = payload;
-    }
+    if (payload.width != width() || payload.height != height()) return;
+    _payload = payload;
     _frameSeq.fetch_add(1, std::memory_order_release);
 }
 
 void CanvasInViroCore::markDirty() {
+    std::lock_guard<std::mutex> lock(_payloadMutex);
     if (_disposed.load(std::memory_order_acquire)) return;
+    if (_payload.width != width() || _payload.height != height()) return;
     _frameSeq.fetch_add(1, std::memory_order_release);
 }
 
 std::optional<SharedHandlePayload> CanvasInViroCore::consumeIfDirty() {
+    std::lock_guard<std::mutex> lock(_payloadMutex);
     if (_disposed.load(std::memory_order_acquire)) return std::nullopt;
-
-    uint64_t frame    = _frameSeq.load(std::memory_order_acquire);
-    uint64_t consumed = _consumedSeq.load(std::memory_order_relaxed);
-    if (frame == consumed) return std::nullopt;
-
-    SharedHandlePayload out;
-    {
-        std::lock_guard<std::mutex> lock(_payloadMutex);
-        out = _payload;
-    }
+    const uint64_t frame = _frameSeq.load(std::memory_order_acquire);
+    if (frame == _consumedSeq.load(std::memory_order_relaxed)) return std::nullopt;
     _consumedSeq.store(frame, std::memory_order_release);
-    return out;
+    // A resize invalidates the old handle until the producer publishes its
+    // replacement. Never pair old storage with new dimensions.
+    if (_payload.width != width() || _payload.height != height()) return std::nullopt;
+    return _payload;
 }
 
 void CanvasInViroCore::resize(int width, int height) {
-    _width.store(width,  std::memory_order_relaxed);
+    std::lock_guard<std::mutex> lock(_payloadMutex);
+    if (_disposed.load(std::memory_order_acquire) || width <= 0 || height <= 0) return;
+    if (width == this->width() && height == this->height()) return;
+    _width.store(width, std::memory_order_relaxed);
     _height.store(height, std::memory_order_relaxed);
+    _payload = {};
     _frameSeq.fetch_add(1, std::memory_order_release);
 }
 
 void CanvasInViroCore::dispatchInput(PointerPhase phase, float uvX, float uvY) {
+    if (!std::isfinite(uvX) || !std::isfinite(uvY)) return;
+    if (phase != PointerPhase::Down && phase != PointerPhase::Move && phase != PointerPhase::Up) return;
+    std::lock_guard<std::mutex> lock(_inputMutex);
     if (_disposed.load(std::memory_order_acquire)) return;
     InputEvent ev { phase, uvX, uvY, _inputSeq.fetch_add(1, std::memory_order_relaxed) };
-    std::lock_guard<std::mutex> lock(_inputMutex);
     _inputQueue.push_back(ev);
 }
 
 std::vector<InputEvent> CanvasInViroCore::drainInputs() {
     std::vector<InputEvent> out;
     std::lock_guard<std::mutex> lock(_inputMutex);
+    if (_disposed.load(std::memory_order_acquire)) return out;
     out.swap(_inputQueue);
     return out;
 }

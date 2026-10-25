@@ -19,8 +19,14 @@ Pod::Spec.new do |s|
     # Autolinking/Registration (Objective-C++)
     "ios/**/*.{m,mm}",
     # Implementation (C++ objects)
-    "cpp/**/*.{hpp,cpp}",
+    "cpp/**/*.{h,hpp,cpp}",
   ]
+
+  # Swift imports the pure-C facade through this pod's generated module.
+  # The C++ registry header remains private; it is not a Swift API.
+  s.public_header_files = ['cpp/CanvasInViroCBridge.h']
+  s.private_header_files = ['cpp/CanvasInViroCore.h']
+  s.frameworks = ['IOSurface', 'CoreVideo']
 
   load 'nitrogen/generated/ios/NitroCanvasInVision+autolinking.rb'
   add_nitrogen_files(s)

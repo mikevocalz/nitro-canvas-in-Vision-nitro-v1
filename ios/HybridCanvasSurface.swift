@@ -1,4 +1,5 @@
 import Foundation
+import CoreVideo
 import IOSurface
 import NitroModules
 
@@ -11,9 +12,9 @@ class HybridCanvasSurface: HybridCanvasSurfaceSpec {
     private var disposed = false
 
     // Strong ref so the IOSurface outlives any producer wrapper.
-    private var liveIOSurface: IOSurface
+    private var liveIOSurface: IOSurfaceRef
 
-    init(width: Int, height: Int, sRGB: Bool, iosurface: IOSurface,
+    init(width: Int, height: Int, sRGB: Bool, iosurface: IOSurfaceRef,
          route: CanvasBackingRoute) {
         self.pixelWidth    = width
         self.pixelHeight   = height
@@ -37,6 +38,7 @@ class HybridCanvasSurface: HybridCanvasSurfaceSpec {
     var route: CanvasBackingRoute { storedRoute }
 
     func markDirty() throws {
+        try requireLive()
         publishCurrentHandle()
     }
 
@@ -47,12 +49,14 @@ class HybridCanvasSurface: HybridCanvasSurfaceSpec {
     }
 
     func getIOSurfaceID() throws -> Double {
+        try requireLive()
         // Stable for the lifetime of the IOSurface; the peer (Dawn) recovers
         // an IOSurfaceRef via IOSurfaceLookup(id).
         return Double(IOSurfaceGetID(liveIOSurface))
     }
 
     func submitFrame(pixels: ArrayBuffer) throws {
+        try requireLive()
         let expected = pixelWidth * pixelHeight * 4
         guard Int(pixels.size) >= expected else {
             throw NSError(domain: "nitro-canvas-in-Vision", code: -3,
@@ -61,7 +65,10 @@ class HybridCanvasSurface: HybridCanvasSurfaceSpec {
         }
 
         let surface = liveIOSurface
-        IOSurfaceLock(surface, [], nil)
+        guard IOSurfaceLock(surface, [], nil) == 0 else {
+            throw NSError(domain: "nitro-canvas-in-Vision", code: -7,
+                          userInfo: [NSLocalizedDescriptionKey: "Cannot lock canvas IOSurface for writing."])
+        }
         defer { IOSurfaceUnlock(surface, [], nil) }
 
         // IOSurface here is kCVPixelFormatType_32BGRA; JS submits RGBA8. Swizzle on
@@ -87,16 +94,22 @@ class HybridCanvasSurface: HybridCanvasSurfaceSpec {
     }
 
     func resize(width: Double, height: Double) throws {
+        try requireLive()
+        guard width.isFinite, height.isFinite,
+              width > 0, height > 0, width <= 16384, height <= 16384 else {
+            throw NSError(domain: "nitro-canvas-in-Vision", code: -6,
+                          userInfo: [NSLocalizedDescriptionKey: "Canvas dimensions must be finite, positive, and at most 16384 pixels."])
+        }
         let newW = max(1, Int(width))
         let newH = max(1, Int(height))
         let bpe = 4
-        let bpr = IOSurface.minimumRowBytes(forWidth: newW, bytesPerElement: bpe)
-        let props: [IOSurfacePropertyKey: Any] = [
-            .width: newW, .height: newH,
-            .bytesPerElement: bpe, .bytesPerRow: bpr,
-            .pixelFormat: Int(kCVPixelFormatType_32BGRA),
+        let bpr = IOSurfaceAlignProperty(kIOSurfaceBytesPerRow, newW * bpe)
+        let props: [CFString: Any] = [
+            kIOSurfaceWidth: newW, kIOSurfaceHeight: newH,
+            kIOSurfaceBytesPerElement: bpe, kIOSurfaceBytesPerRow: bpr,
+            kIOSurfacePixelFormat: Int(kCVPixelFormatType_32BGRA),
         ]
-        guard let newSurface = IOSurface(properties: props) else {
+        guard let newSurface = IOSurfaceCreate(props as CFDictionary) else {
             throw NSError(domain: "nitro-canvas-in-Vision", code: -2)
         }
         liveIOSurface = newSurface
@@ -107,6 +120,7 @@ class HybridCanvasSurface: HybridCanvasSurfaceSpec {
     }
 
     func dispatchInput(phase: PointerPhase, uvX: Double, uvY: Double) throws {
+        try requireLive()
         let civPhase: CIVPhase
         switch phase {
         case .down: civPhase = CIV_PHASE_DOWN
@@ -118,6 +132,13 @@ class HybridCanvasSurface: HybridCanvasSurfaceSpec {
 
     func dispose() throws {
         disposeSurface()
+    }
+
+    private func requireLive() throws {
+        guard !disposed else {
+            throw NSError(domain: "nitro-canvas-in-Vision", code: -4,
+                          userInfo: [NSLocalizedDescriptionKey: "Canvas surface is disposed."])
+        }
     }
 
     private func disposeSurface() {
