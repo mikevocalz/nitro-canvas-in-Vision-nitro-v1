@@ -3,6 +3,7 @@ package com.margelo.nitro.nitrocanvasinVision
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
+import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
@@ -74,13 +75,15 @@ internal class RiveCanvasModule(
         scope.launch {
             try {
                 bridge.attach()
-                promise.resolve(
-                    mapOf(
-                        "sessionId" to sessionId,
-                        "artboardWidth" to bridge.width,
-                        "artboardHeight" to bridge.height,
-                    ),
-                )
+                // The bridge converts only WritableNativeMap/Array and
+                // primitives; a Kotlin mapOf (java.util.LinkedHashMap) makes
+                // the promise reject with "Cannot convert argument of type".
+                val created = Arguments.createMap().apply {
+                    putInt("sessionId", sessionId)
+                    putDouble("artboardWidth", bridge.width)
+                    putDouble("artboardHeight", bridge.height)
+                }
+                promise.resolve(created)
             } catch (error: Throwable) {
                 sessions.remove(sessionId)
                 bridge.releaseBridge()
