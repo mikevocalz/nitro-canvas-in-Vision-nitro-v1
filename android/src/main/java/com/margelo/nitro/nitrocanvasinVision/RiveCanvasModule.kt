@@ -75,15 +75,14 @@ internal class RiveCanvasModule(
         scope.launch {
             try {
                 bridge.attach()
-                // The bridge converts only WritableNativeMap/Array and
-                // primitives; a Kotlin mapOf (java.util.LinkedHashMap) makes
-                // the promise reject with "Cannot convert argument of type".
-                val created = Arguments.createMap().apply {
-                    putInt("sessionId", sessionId)
-                    putDouble("artboardWidth", bridge.width)
-                    putDouble("artboardHeight", bridge.height)
-                }
-                promise.resolve(created)
+                promise.resolve(
+                    RiveCreateResult.write(
+                        Arguments.createMap(),
+                        sessionId,
+                        bridge.width,
+                        bridge.height,
+                    ),
+                )
             } catch (error: Throwable) {
                 sessions.remove(sessionId)
                 bridge.releaseBridge()

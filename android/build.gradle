@@ -138,4 +138,7 @@ dependencies {
   // release at the time of writing; bump when upstream ships breaking
   // renderer changes.
   implementation "app.rive:rive-android:11.12.1"
+
+  // JVM unit tests (./gradlew :nitro-canvas-in-Vision:testDebugUnitTest).
+  testImplementation "junit:junit:4.13.2"
 }
