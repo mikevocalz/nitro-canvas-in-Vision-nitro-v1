@@ -32,6 +32,22 @@ export interface GLES3ProducerInit {
     | { render(dt: number): unknown; dispose?(): void }
 }
 
+/**
+ * expo-gl is an optional peer: only GLES3Producer needs it. Metro treats a
+ * require() inside try/catch as an optional dependency, so apps that never
+ * install expo-gl still bundle, and attach() fails with this message instead.
+ */
+function loadExpoGL(): { GLView: any } {
+  try {
+    return require('expo-gl')
+  } catch (cause) {
+    throw new Error(
+      'GLES3Producer needs expo-gl. Install expo-gl in the app to render three.js panels.',
+      { cause }
+    )
+  }
+}
+
 export class GLES3Producer implements CanvasProducer {
   private surface: CanvasSurface | null = null
   private gl: any = null
@@ -53,7 +69,7 @@ export class GLES3Producer implements CanvasProducer {
       try { nav.userAgent = '' } catch {}
     }
 
-    const { GLView } = require('expo-gl')
+    const { GLView } = loadExpoGL()
     const gl = await GLView.createContextAsync()
     this.gl = gl
     this.exglCtxId = (gl as any).__exglCtxId ?? (gl as any).contextId ?? null
@@ -177,7 +193,7 @@ export class GLES3Producer implements CanvasProducer {
     try { this.renderer?.dispose?.() } catch {}
     try {
       if (this.exglCtxId != null) {
-        const { GLView } = require('expo-gl')
+        const { GLView } = loadExpoGL()
         GLView.destroyContextAsync(this.exglCtxId)
       }
     } catch {}
