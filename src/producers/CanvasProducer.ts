@@ -8,8 +8,6 @@ import type { CanvasSurface } from '../specs/CanvasSurface.nitro'
  * Lifecycle: attach → (renderFrame on dirty)* → dispose.
  */
 export interface CanvasProducer {
-  readonly managesOwnFrames?: boolean
-  setActive?(active: boolean): void
   attach(surface: CanvasSurface): Promise<void>
   renderFrame(): void
   resize(width: number, height: number): void

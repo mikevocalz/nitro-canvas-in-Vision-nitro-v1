@@ -13,6 +13,8 @@
 #include <unordered_map>
 #include <vector>
 
+#include "NitroCanvasSharedTextureABI.h"
+
 namespace nitrocanvasinVision {
 
 enum class PointerPhase : uint8_t {
@@ -26,17 +28,19 @@ enum class BackingRoute : uint8_t {
     SurfaceTexture  = 1, // Android Route A.
 };
 
-// Mirrors VROSharedTextureHandle (virocore ViroRenderer/VROExternalSurfaceTexture.h).
-// Platform-disjoint: only one of iosurface / ahardwareBuffer / surfaceTextureGLId
-// is meaningful per payload.
-struct SharedHandlePayload {
-    int       width  = 0;
-    int       height = 0;
-    bool      sRGB   = true;
-    uintptr_t iosurface = 0;
-    uintptr_t ahardwareBuffer = 0;
-    uint32_t  surfaceTextureGLId = 0;
-};
+// The wire struct itself, not a parallel copy of it. ViroCore's
+// VROSharedTextureHandle is an alias for the same type out of the same
+// vendored header, so the two sides cannot drift into the layout mismatch
+// they had while both hand-declared their own version: on armeabi-v7a the
+// producer's struct was 28 bytes and ViroCore's was 24, and the lookup wrote
+// the larger one into the smaller one.
+//
+// Platform-disjoint: only one of iosurface / ahardwareBuffer /
+// surfaceTextureGLId is meaningful per payload. sRGB lives in `flags` as
+// NITRO_CANVAS_FLAG_SRGB, and `fenceFd` carries the SSC v1.1 handoff —
+// producer-owned at submit, consumer-owned once the lookup returns it
+// (consumeIfDirty resets the stored copy to -1 so nobody double-closes).
+using SharedHandlePayload = NitroCanvasSharedTextureHandle;
 
 struct InputEvent {
     PointerPhase phase;
@@ -56,6 +60,10 @@ public:
     // Returns nullptr if the surface has been disposed.
     static std::shared_ptr<CanvasInViroCore> lookup(int id);
 
+    // Lookup with handle output for Viro JNI bridge (avoids exposing internals).
+    // Returns true and fills handle if surface exists and has a pending frame.
+    static bool lookup(int id, SharedHandlePayload *outHandle);
+
     ~CanvasInViroCore();
 
     int  id()     const { return _id; }
@@ -65,6 +73,12 @@ public:
     BackingRoute route() const { return _route; }
 
     void submitFrame(const SharedHandlePayload &payload);
+
+    // Producer signals its GPU write is enqueued; consumer must wait on
+    // `fenceFd` before sampling. Takes ownership of fenceFd: closes any
+    // previously-pending fence, stores the new one, bumps frame seq. Pass
+    // -1 to bump dirty without a fence.
+    void signalFrameReady(int fenceFd);
 
     // Bump dirty without changing payload. Used for Route A (SurfaceTexture)
     // where the GL name is stable but updateTexImage() consumed a new frame.
@@ -97,6 +111,7 @@ private:
 
     mutable std::mutex     _payloadMutex;
     SharedHandlePayload    _payload {};
+    int                    _pendingFenceFd {-1};  // guarded by _payloadMutex
     std::atomic<uint64_t>  _frameSeq    {0};
     std::atomic<uint64_t>  _consumedSeq {0};
 

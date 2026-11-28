@@ -15,7 +15,7 @@ namespace margelo::nitro::nitrocanvasinVision {
   using namespace facebook;
 
   /**
-   * The C++ JNI bridge between the C++ enum "CanvasBackingRoute" and the Kotlin enum "CanvasBackingRoute".
+   * The C++ JNI bridge between the C++ enum "CanvasBackingRoute" and the the Kotlin enum "CanvasBackingRoute".
    */
   struct JCanvasBackingRoute final: public jni::JavaClass<JCanvasBackingRoute> {
   public:

@@ -17,10 +17,6 @@
 
 #include "JHybridCanvasSurfaceSpec.hpp"
 #include "JHybridCanvasSurfaceFactorySpec.hpp"
-#include "JHybridRivePanelSpec.hpp"
-#include "JFunc_void_double.hpp"
-#include "JHybridRivePanelFactorySpec.hpp"
-#include <NitroModules/DefaultConstructableObject.hpp>
 
 namespace margelo::nitro::nitrocanvasinVision {
 
@@ -30,22 +26,7 @@ int initialize(JavaVM* vm) {
   });
 }
 
-struct JHybridCanvasSurfaceFactorySpecImpl: public jni::JavaClass<JHybridCanvasSurfaceFactorySpecImpl, JHybridCanvasSurfaceFactorySpec::JavaPart> {
-  static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/nitrocanvasinVision/HybridCanvasSurfaceFactory;";
-  static std::shared_ptr<JHybridCanvasSurfaceFactorySpec> create() {
-    static const auto constructorFn = javaClassStatic()->getConstructor<JHybridCanvasSurfaceFactorySpecImpl::javaobject()>();
-    jni::local_ref<JHybridCanvasSurfaceFactorySpec::JavaPart> javaPart = javaClassStatic()->newObject(constructorFn);
-    return javaPart->getJHybridCanvasSurfaceFactorySpec();
-  }
-};
-struct JHybridRivePanelFactorySpecImpl: public jni::JavaClass<JHybridRivePanelFactorySpecImpl, JHybridRivePanelFactorySpec::JavaPart> {
-  static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/nitrocanvasinVision/HybridRivePanelFactory;";
-  static std::shared_ptr<JHybridRivePanelFactorySpec> create() {
-    static const auto constructorFn = javaClassStatic()->getConstructor<JHybridRivePanelFactorySpecImpl::javaobject()>();
-    jni::local_ref<JHybridRivePanelFactorySpec::JavaPart> javaPart = javaClassStatic()->newObject(constructorFn);
-    return javaPart->getJHybridRivePanelFactorySpec();
-  }
-};
+
 
 void registerAllNatives() {
   using namespace margelo::nitro;
@@ -54,23 +35,9 @@ void registerAllNatives() {
   // Register native JNI methods
   margelo::nitro::nitrocanvasinVision::JHybridCanvasSurfaceSpec::CxxPart::registerNatives();
   margelo::nitro::nitrocanvasinVision::JHybridCanvasSurfaceFactorySpec::CxxPart::registerNatives();
-  margelo::nitro::nitrocanvasinVision::JHybridRivePanelSpec::CxxPart::registerNatives();
-  margelo::nitro::nitrocanvasinVision::JFunc_void_double_cxx::registerNatives();
-  margelo::nitro::nitrocanvasinVision::JHybridRivePanelFactorySpec::CxxPart::registerNatives();
 
   // Register Nitro Hybrid Objects
-  HybridObjectRegistry::registerHybridObjectConstructor(
-    "CanvasSurfaceFactory",
-    []() -> std::shared_ptr<HybridObject> {
-      return JHybridCanvasSurfaceFactorySpecImpl::create();
-    }
-  );
-  HybridObjectRegistry::registerHybridObjectConstructor(
-    "RivePanelFactory",
-    []() -> std::shared_ptr<HybridObject> {
-      return JHybridRivePanelFactorySpecImpl::create();
-    }
-  );
+  
 }
 
 } // namespace margelo::nitro::nitrocanvasinVision

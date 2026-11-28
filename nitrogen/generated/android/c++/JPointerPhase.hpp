@@ -15,7 +15,7 @@ namespace margelo::nitro::nitrocanvasinVision {
   using namespace facebook;
 
   /**
-   * The C++ JNI bridge between the C++ enum "PointerPhase" and the Kotlin enum "PointerPhase".
+   * The C++ JNI bridge between the C++ enum "PointerPhase" and the the Kotlin enum "PointerPhase".
    */
   struct JPointerPhase final: public jni::JavaClass<JPointerPhase> {
   public:

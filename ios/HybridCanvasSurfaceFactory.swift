@@ -4,7 +4,7 @@ import NitroModules
 
 class HybridCanvasSurfaceFactory: HybridCanvasSurfaceFactorySpec {
     func create(width: Double, height: Double, scale: Double,
-                sRGB: Bool, androidRoute: CanvasBackingRoute) throws -> any HybridCanvasSurfaceSpec {
+                sRGB: Bool, androidRoute: CanvasBackingRoute) throws -> CanvasSurface {
         let pixelWidth  = max(1, Int(width  * scale))
         let pixelHeight = max(1, Int(height * scale))
 

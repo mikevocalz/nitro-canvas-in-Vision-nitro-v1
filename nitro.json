@@ -12,24 +12,7 @@
     ],
     "androidCxxLibName": "NitroCanvasInVision"
   },
-  "autolinking": {
-    "CanvasSurfaceFactory": {
-      "ios": {
-        "language": "swift",
-        "implementationClassName": "HybridCanvasSurfaceFactory"
-      },
-      "android": {
-        "language": "kotlin",
-        "implementationClassName": "HybridCanvasSurfaceFactory"
-      }
-    },
-    "RivePanelFactory": {
-      "android": {
-        "language": "kotlin",
-        "implementationClassName": "HybridRivePanelFactory"
-      }
-    }
-  },
+  "autolinking": {},
   "ignorePaths": [
     "**/node_modules"
   ]

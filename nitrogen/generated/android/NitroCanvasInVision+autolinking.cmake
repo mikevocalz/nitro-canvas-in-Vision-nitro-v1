@@ -35,13 +35,9 @@ target_sources(
   # Shared Nitrogen C++ sources
   ../nitrogen/generated/shared/c++/HybridCanvasSurfaceSpec.cpp
   ../nitrogen/generated/shared/c++/HybridCanvasSurfaceFactorySpec.cpp
-  ../nitrogen/generated/shared/c++/HybridRivePanelSpec.cpp
-  ../nitrogen/generated/shared/c++/HybridRivePanelFactorySpec.cpp
   # Android-specific Nitrogen C++ sources
   ../nitrogen/generated/android/c++/JHybridCanvasSurfaceSpec.cpp
   ../nitrogen/generated/android/c++/JHybridCanvasSurfaceFactorySpec.cpp
-  ../nitrogen/generated/android/c++/JHybridRivePanelSpec.cpp
-  ../nitrogen/generated/android/c++/JHybridRivePanelFactorySpec.cpp
 )
 
 # From node_modules/react-native/ReactAndroid/cmake-utils/folly-flags.cmake

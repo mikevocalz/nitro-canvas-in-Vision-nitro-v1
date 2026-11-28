@@ -30,9 +30,9 @@ export interface CanvasSurface extends HybridObject<{
    * Android-only. Returns the underlying AHardwareBuffer* address as a Double
    * (safe — Android user-space addresses sit well below 2^53). The pointer
    * is owned by the surface and stays valid until {@link dispose} is called.
-   * Pass into Dawn's `WGPUSharedTextureMemoryAHardwareBufferDescriptor.handle`
-   * to mint a `GPUTexture` that aliases this surface — zero-copy producer side
-   * of the SSC.
+   * Convert this safe integer to `BigInt` and pass it to modern
+   * `react-native-webgpu` via `device.importSharedTextureMemory({ handle })`.
+   * The returned shared memory aliases this surface without a CPU copy.
    *
    * Throws on the `surface-texture` route or on platforms other than Android.
    */
@@ -42,8 +42,8 @@ export interface CanvasSurface extends HybridObject<{
    * iOS / visionOS only. Returns the global IOSurfaceID for the surface's
    * IOSurface backing. The peer side recovers the `IOSurfaceRef` via
    * `IOSurfaceLookupFromMachPort` or `IOSurfaceLookup(id)`. Used to thread
-   * the surface through Dawn's `WGPUSharedTextureMemoryIOSurfaceDescriptor`
-   * for the zero-copy producer.
+   * the surface through the platform shared-texture import path used by
+   * `GPUDevice.importSharedTextureMemory` for zero-copy producers.
    *
    * Throws on Android.
    */
