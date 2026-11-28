@@ -1,0 +1,90 @@
+{
+  "name": "nitro-canvas-in-Vision",
+  "version": "0.0.2-rive.5-nitro-v1.0",
+  "description": "Zero-copy shared GPU canvas and native Rive runtime for Viro/React Native spatial surfaces.",
+  "main": "lib/index",
+  "module": "lib/index",
+  "types": "lib/index.d.ts",
+  "react-native": "lib/index",
+  "source": "src/index",
+  "imports": {
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
+  },
+  "files": [
+    "src",
+    "react-native.config.js",
+    "lib",
+    "nitrogen",
+    "android/build.gradle",
+    "android/gradle.properties",
+    "android/fix-prefab.gradle",
+    "android/CMakeLists.txt",
+    "android/src",
+    "apple",
+    "Package.swift",
+    "cpp",
+    "app.plugin.js",
+    "nitro.json",
+    "*.podspec",
+    "docs"
+  ],
+  "keywords": [
+    "react-native",
+    "nitro",
+    "viro",
+    "webgpu",
+    "rive",
+    "visionos",
+    "quest",
+    "spatial"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mikevocalz/nitro-canvas-in-Vision-nitro-v1.git"
+  },
+  "author": "Marc Rousavy <me@mrousavy.com> (https://github.com/mrousavy)",
+  "contributors": [
+    "mikevocalz"
+  ],
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/mikevocalz/nitro-canvas-in-Vision-nitro-v1/issues"
+  },
+  "homepage": "https://github.com/mikevocalz/nitro-canvas-in-Vision-nitro-v1#readme",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "peerDependencies": {
+    "nitro-core": "*",
+    "react": ">=19.2 <20",
+    "react-native": ">=0.88 <0.89",
+    "react-native-nitro-modules": "*"
+  },
+  "prettier": {
+    "quoteProps": "consistent",
+    "singleQuote": true,
+    "tabWidth": 2,
+    "trailingComma": "es5",
+    "useTabs": false,
+    "semi": false
+  },
+  "peerDependenciesMeta": {
+    "nitro-core": {
+      "optional": true
+    },
+    "react-native-nitro-modules": {
+      "optional": true
+    }
+  },
+  "swiftpmConfig": {
+    "name": "NitroCanvasInVision",
+    "dependencies": [
+      "react-native-nitro-modules"
+    ]
+  },
+  "gitHead": "fbf828b19b709b7bc675976f02125c647b3ea6bf",
+  "nitroV1": {
+    "sourceCommit": "fbf828b19b709b7bc675976f02125c647b3ea6bf",
+    "nitroVersion": "1.0.0-alpha.nightly.138.g43e09c161101"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "react-native",
+  "cxxNamespace": ["nitrocanvasinVision"],
+  "apple": {
+    "moduleName": "NitroCanvasInVision"
+  },
+  "android": {
+    "namespace": ["nitrocanvasinVision"],
+    "cxxLibName": "NitroCanvasInVision"
+  },
+  "ignorePaths": ["**/node_modules"]
+}

@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "classes": {
+    "CanvasSurface": {
+      "android": {
+        "implementation": {
+          "className": "HybridCanvasSurface"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridCanvasSurface"
+        },
+        "language": "swift"
+      }
+    },
+    "CanvasSurfaceFactory": {
+      "android": {
+        "implementation": {
+          "className": "HybridCanvasSurfaceFactory"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridCanvasSurfaceFactory"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}
