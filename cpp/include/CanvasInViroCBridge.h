@@ -33,6 +33,11 @@ void CIVSubmitFrame(int id,
 // Bump dirty without changing payload (Route A updateTexImage refresh).
 void CIVMarkDirty(int id);
 
+// The producer's GPU write is enqueued; the consumer waits on fenceFd before
+// sampling. Takes ownership of fenceFd (closed if the surface is gone). Pass
+// -1 to bump dirty without a fence.
+void CIVSignalFrameReady(int id, int fenceFd);
+
 void CIVResize(int id, int width, int height);
 void CIVDispatchInput(int id, CIVPhase phase, float uvX, float uvY);
 

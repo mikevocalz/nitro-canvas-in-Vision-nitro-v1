@@ -14,6 +14,7 @@ This is the Nitro V1 build of `0.0.2-rive.5` (published as
 - TypeScript: **5.9.3**.
 - Android Rive runtime: **11.12.1**.
 - Example host: **Expo 58.0.0** + `expo-horizon-core@57.0.2`.
+  Its Nitro pins follow the library (nightly.138, RN 0.88.1).
 - WebGPU: **react-native-webgpu 0.10.4**.
 - Viro example: private `mikevocalz/viro` fork pinned at `b4cd6aaf62ecc5f004f53da6ef271654cd19d044`.
 

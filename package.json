@@ -82,9 +82,9 @@
       "react-native-nitro-modules"
     ]
   },
-  "gitHead": "fbf828b19b709b7bc675976f02125c647b3ea6bf",
+  "gitHead": "e0d5963491ee54dec85f936c9f73075d81b8e352",
   "nitroV1": {
-    "sourceCommit": "fbf828b19b709b7bc675976f02125c647b3ea6bf",
+    "sourceCommit": "e0d5963491ee54dec85f936c9f73075d81b8e352",
     "nitroVersion": "1.0.0-alpha.nightly.138.g43e09c161101"
   }
 }
