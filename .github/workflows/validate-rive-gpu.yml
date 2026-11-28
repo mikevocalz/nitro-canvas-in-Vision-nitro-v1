@@ -3,11 +3,10 @@ name: Validate Nitro Rive GPU bridge
 on:
   push:
     branches:
-      - decax9-three-panel
-      - fix/git-package-rive-runtime
+      - nitro-v1
   pull_request:
     branches:
-      - decax9-three-panel
+      - nitro-v1
 
 permissions:
   contents: read

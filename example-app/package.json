@@ -1,6 +1,6 @@
 {
   "name": "nitro-canvas-in-vision-example",
-  "version": "0.0.2-rive.5",
+  "version": "0.0.2-rive.5-nitro-v1.0",
   "private": true,
   "scripts": {
     "android:quest": "expo run:android --variant questDebug",
@@ -15,9 +15,10 @@
     "expo-dev-client": "58.0.9",
     "expo-horizon-core": "57.0.2",
     "nitro-canvas-in-Vision": "file:..",
+    "nitro-core": "1.0.0-alpha.nightly.138.g43e09c161101",
     "react": "19.3.0",
-    "react-native": "0.88.0-rc.3",
-    "react-native-nitro-modules": "0.37.1",
+    "react-native": "0.88.1",
+    "react-native-nitro-modules": "1.0.0-alpha.nightly.138.g43e09c161101",
     "react-native-webgpu": "0.10.4"
   },
   "devDependencies": {
