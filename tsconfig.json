@@ -8,8 +8,8 @@
     "allowUnusedLabels": false,
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
-    "jsx": "react",
-    "lib": ["esnext"],
+    "jsx": "react-jsx",
+    "lib": ["esnext", "dom", "dom.iterable"],
     "module": "esnext",
     "moduleResolution": "bundler",
     "resolvePackageJsonImports": true,
@@ -23,7 +23,7 @@
     "skipLibCheck": true,
     "strict": true,
     "exactOptionalPropertyTypes": false,
-    "types": ["@webgpu/types", "node"],
+    "types": ["@webgpu/types"],
     "target": "esnext",
     "verbatimModuleSyntax": true
   }

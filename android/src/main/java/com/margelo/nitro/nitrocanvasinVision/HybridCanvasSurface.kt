@@ -1,13 +1,25 @@
 package com.margelo.nitro.nitrocanvasinVision
 
+import android.graphics.BlendMode
+import android.graphics.Color
+import android.graphics.HardwareBufferRenderer
+import android.graphics.RenderNode
 import android.hardware.HardwareBuffer
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import androidx.annotation.RequiresApi
+import app.rive.ExperimentalHardwareBitmapRendering
+import app.rive.RiveCanvasSession
 import com.margelo.nitro.core.ArrayBuffer
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicBoolean
 
 // Route B (AHardwareBuffer) is zero-copy and fence-friendly via Vulkan
 // external memory; Route A (SurfaceTexture) is the smaller integration
 // when the producer already drives a Surface.
+@OptIn(ExperimentalHardwareBitmapRendering::class)
 internal class HybridCanvasSurface(
     private var pixelWidth: Int,
     private var pixelHeight: Int,
@@ -19,6 +31,11 @@ internal class HybridCanvasSurface(
     private val surfaceTextureGLId: Int,
 ) : HybridCanvasSurfaceSpec() {
     private val disposed = AtomicBoolean(false)
+    private val riveFrameInFlight = AtomicBoolean(false)
+    private val riveFramePending = AtomicBoolean(false)
+    private var riveRenderer: HardwareBufferRenderer? = null
+    private var riveRenderNode: RenderNode? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     private val surfaceId: Int = NativeBridge.nAllocate(
         pixelWidth, pixelHeight, isSRGB,
@@ -28,7 +45,10 @@ internal class HybridCanvasSurface(
         }
     )
 
-    init { publishCurrentHandle() }
+    init {
+        liveSurfaces[surfaceId] = this
+        publishCurrentHandle()
+    }
 
     override val id: Double = surfaceId.toDouble()
     override val width: Double
@@ -92,6 +112,7 @@ internal class HybridCanvasSurface(
         val newWidth = width.toInt().coerceAtLeast(1)
         val newHeight = height.toInt().coerceAtLeast(1)
 
+        disposeRiveRenderer()
         val previousBuffer = hardwareBuffer
         val nextBuffer = if (storedRoute == CanvasBackingRoute.AHB) {
             createHardwareBuffer(newWidth, newHeight)
@@ -121,9 +142,94 @@ internal class HybridCanvasSurface(
 
     override fun dispose() {
         if (!disposed.compareAndSet(false, true)) return
+        liveSurfaces.remove(surfaceId, this)
+        disposeRiveRenderer()
         NativeBridge.nDispose(surfaceId)
         hardwareBuffer?.close()
         hardwareBuffer = null
+    }
+
+    /**
+     * Present the latest Rive deferred-renderer frame into this surface's exact
+     * AHardwareBuffer. On Horizon OS / Android 14 this is GPU-to-GPU:
+     *
+     * Rive HardwareRenderBuffer -> hardware Bitmap -> RecordingCanvas
+     * -> HardwareBufferRenderer -> Nitro/Viro AHardwareBuffer.
+     *
+     * No CPU pixel lock/readback occurs. Viro is notified only after the Android
+     * render fence signals so it never samples a partially-written scoreboard.
+     */
+    internal fun presentRiveFrame(session: RiveCanvasSession) {
+        if (disposed.get()) return
+        if (storedRoute != CanvasBackingRoute.AHB) {
+            throw IllegalStateException(
+                "Rive GPU presentation requires the Nitro AHardwareBuffer route."
+            )
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            throw UnsupportedOperationException(
+                "Rive GPU presentation requires Android 14 / API 34 or newer."
+            )
+        }
+
+        if (!riveFrameInFlight.compareAndSet(false, true)) {
+            riveFramePending.set(true)
+            return
+        }
+
+        try {
+            presentRiveFrameApi34(session)
+        } catch (error: Throwable) {
+            riveFrameInFlight.set(false)
+            throw error
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private fun presentRiveFrameApi34(session: RiveCanvasSession) {
+        val buffer = hardwareBuffer
+            ?: error("CanvasSurface has no AHardwareBuffer.")
+
+        var renderer = riveRenderer
+        var renderNode = riveRenderNode
+        if (renderer == null || renderNode == null) {
+            renderNode = RenderNode("NitroRiveCanvas-$surfaceId").apply {
+                setPosition(0, 0, pixelWidth, pixelHeight)
+            }
+            renderer = HardwareBufferRenderer(buffer).apply {
+                setContentRoot(renderNode)
+            }
+            riveRenderNode = renderNode
+            riveRenderer = renderer
+        }
+
+        val canvas = renderNode.beginRecording(pixelWidth, pixelHeight)
+        try {
+            canvas.drawColor(Color.TRANSPARENT, BlendMode.CLEAR)
+            session.draw(canvas)
+        } finally {
+            renderNode.endRecording()
+        }
+
+        val directExecutor = Executor { runnable -> runnable.run() }
+        renderer.obtainRenderRequest().draw(directExecutor) { result ->
+            try {
+                result.fence.awaitForever()
+                if (!disposed.get()) publishCurrentHandle()
+            } finally {
+                riveFrameInFlight.set(false)
+                if (!disposed.get() && riveFramePending.getAndSet(false)) {
+                    mainHandler.post { presentRiveFrame(session) }
+                }
+            }
+        }
+    }
+
+    private fun disposeRiveRenderer() {
+        riveFramePending.set(false)
+        riveRenderer?.close()
+        riveRenderer = null
+        riveRenderNode = null
     }
 
     private fun publishCurrentHandle() {
@@ -140,6 +246,11 @@ internal class HybridCanvasSurface(
 
     // Nitro V1: the spec bridge reads this Companion, so it cannot be private.
     internal companion object : HybridCanvasSurfaceSpec.Companion {
+        private val liveSurfaces = ConcurrentHashMap<Int, HybridCanvasSurface>()
+
+        internal fun lookup(surfaceId: Int): HybridCanvasSurface? =
+            liveSurfaces[surfaceId]?.takeUnless { it.disposed.get() }
+
         // Must match CIVRoute / CIVPhase values in cpp/CanvasInViroCBridge.h.
         const val CIV_ROUTE_AHB             = 0
         const val CIV_ROUTE_SURFACE_TEXTURE = 1

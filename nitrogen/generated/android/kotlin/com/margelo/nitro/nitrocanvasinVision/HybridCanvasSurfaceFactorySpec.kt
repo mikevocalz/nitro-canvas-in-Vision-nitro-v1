@@ -78,8 +78,7 @@ abstract class HybridCanvasSurfaceFactorySpec: HybridObject() {
     @DoNotStrip
     @Keep
     private fun constructor_cxx(): HybridCanvasSurfaceFactorySpec {
-      val __result = HybridCanvasSurfaceFactory.constructor()
-      return __result
+      return HybridCanvasSurfaceFactory.constructor()
     }
   }
 }

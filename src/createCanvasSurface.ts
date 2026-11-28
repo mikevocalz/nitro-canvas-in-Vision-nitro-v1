@@ -1,5 +1,8 @@
-import { CanvasSurfaceFactory, type CanvasSurface, type CanvasBackingRoute } from './specs/CanvasSurface.nitro'
-
+import {
+  CanvasSurfaceFactory,
+  type CanvasSurface,
+  type CanvasBackingRoute,
+} from './specs/CanvasSurface.nitro'
 
 export interface CreateCanvasSurfaceOptions {
   width: number

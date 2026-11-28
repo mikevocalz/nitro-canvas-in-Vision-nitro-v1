@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "Nitro Canvas Vision",
+    "slug": "nitro-canvas-in-vision-example",
+    "version": "0.0.2",
+    "orientation": "default",
+    "userInterfaceStyle": "dark",
+    "android": {
+      "package": "com.mikevocalz.nitrocanvasvisionexample"
+    },
+    "plugins": [
+      "expo-dev-client",
+      "react-native-webgpu",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26,
+            "enableMinifyInReleaseBuilds": false
+          }
+        }
+      ],
+      [
+        "@reactvision/react-viro",
+        {
+          "android": {
+            "xRMode": [
+              "QUEST"
+            ]
+          }
+        }
+      ],
+      [
+        "expo-horizon-core",
+        {
+          "horizonAppId": "0000000000000000",
+          "defaultWidth": "1024dp",
+          "defaultHeight": "640dp",
+          "supportedDevices": "quest2|quest3|quest3s",
+          "disableVrHeadtracking": false,
+          "allowBackup": false
+        }
+      ]
+    ],
+    "experiments": {
+      "reactCompiler": true
+    }
+  }
+}

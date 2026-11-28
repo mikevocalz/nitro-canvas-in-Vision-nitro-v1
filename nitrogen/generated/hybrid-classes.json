@@ -28,22 +28,6 @@
         },
         "language": "swift"
       }
-    },
-    "RivePanel": {
-      "android": {
-        "implementation": {
-          "className": "HybridRivePanel"
-        },
-        "language": "kotlin"
-      }
-    },
-    "RivePanelFactory": {
-      "android": {
-        "implementation": {
-          "className": "HybridRivePanelFactory"
-        },
-        "language": "kotlin"
-      }
     }
   }
 }

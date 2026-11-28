@@ -13,15 +13,10 @@ target_include_directories(NitroCanvasInVision PRIVATE
 )
 target_sources(NitroCanvasInVision PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/NitroCanvasInVisionOnLoad.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_double.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCanvasBackingRoute.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridCanvasSurfaceFactorySpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridCanvasSurfaceSpec.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridRivePanelFactorySpec.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridRivePanelSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JPointerPhase.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JRiveFit.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JRivePointerPhase.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/NitroCanvasInVisionCxxModule.cpp"
 )
 

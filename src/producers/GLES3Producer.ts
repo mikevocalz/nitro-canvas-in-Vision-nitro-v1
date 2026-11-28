@@ -53,12 +53,7 @@ export class GLES3Producer implements CanvasProducer {
       try { nav.userAgent = '' } catch {}
     }
 
-    let GLView: any
-    try {
-      GLView = require('expo-gl').GLView
-    } catch {
-      throw new Error('GLES3Producer requires expo-gl. Install it to use this producer.')
-    }
+    const { GLView } = require('expo-gl')
     const gl = await GLView.createContextAsync()
     this.gl = gl
     this.exglCtxId = (gl as any).__exglCtxId ?? (gl as any).contextId ?? null
@@ -181,8 +176,8 @@ export class GLES3Producer implements CanvasProducer {
     try { this.fboTarget?.dispose?.() } catch {}
     try { this.renderer?.dispose?.() } catch {}
     try {
-      const { GLView } = require('expo-gl')
       if (this.exglCtxId != null) {
+        const { GLView } = require('expo-gl')
         GLView.destroyContextAsync(this.exglCtxId)
       }
     } catch {}

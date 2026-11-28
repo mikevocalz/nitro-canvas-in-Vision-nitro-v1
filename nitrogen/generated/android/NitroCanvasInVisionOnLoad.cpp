@@ -9,21 +9,13 @@
 #include <NitroModules/HybridClassRegistry.hpp>
 #include <NitroCanvasInVision/private/JHybridCanvasSurfaceSpec.hpp>
 #include <NitroCanvasInVision/private/JHybridCanvasSurfaceFactorySpec.hpp>
-#include <NitroCanvasInVision/private/JHybridRivePanelSpec.hpp>
-#include <NitroCanvasInVision/private/JCallback_void_double.hpp>
-#include <NitroCanvasInVision/private/JHybridRivePanelFactorySpec.hpp>
 
 namespace margelo::nitro::nitrocanvasinVision {
   void registerAllNatives() {
     margelo::nitro::nitrocanvasinVision::JHybridCanvasSurfaceSpec::CxxPart::registerNatives();
     margelo::nitro::nitrocanvasinVision::JHybridCanvasSurfaceFactorySpec::CxxPart::registerNatives();
-    margelo::nitro::nitrocanvasinVision::JHybridRivePanelSpec::CxxPart::registerNatives();
-    margelo::nitro::nitrocanvasinVision::JCallback_void_double::registerNatives();
-    margelo::nitro::nitrocanvasinVision::JHybridRivePanelFactorySpec::CxxPart::registerNatives();
 
     HybridClassRegistry::registerHybridClass("nitrocanvasinVision.CanvasSurface", JHybridCanvasSurfaceSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrocanvasinVision.CanvasSurfaceFactory", JHybridCanvasSurfaceFactorySpec::Class::get());
-    HybridClassRegistry::registerHybridClass("nitrocanvasinVision.RivePanel", JHybridRivePanelSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("nitrocanvasinVision.RivePanelFactory", JHybridRivePanelFactorySpec::Class::get());
   }
 }

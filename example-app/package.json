@@ -1,0 +1,28 @@
+{
+  "name": "nitro-canvas-in-vision-example",
+  "version": "0.0.2-rive.5",
+  "private": true,
+  "scripts": {
+    "android:quest": "expo run:android --variant questDebug",
+    "android:mobile": "expo run:android --variant mobileDebug",
+    "start": "expo start --dev-client --clear",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@reactvision/react-viro": "git+ssh://git@github.com/mikevocalz/viro.git#b4cd6aaf62ecc5f004f53da6ef271654cd19d044",
+    "expo": "58.0.0",
+    "expo-build-properties": "58.0.9",
+    "expo-dev-client": "58.0.9",
+    "expo-horizon-core": "57.0.2",
+    "nitro-canvas-in-Vision": "file:..",
+    "react": "19.3.0",
+    "react-native": "0.88.0-rc.3",
+    "react-native-nitro-modules": "0.37.1",
+    "react-native-webgpu": "0.10.4"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@webgpu/types": "0.1.74",
+    "typescript": "7.0.2"
+  }
+}

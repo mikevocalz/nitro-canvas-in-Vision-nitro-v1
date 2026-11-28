@@ -45,7 +45,6 @@ android {
   compileSdkVersion getExtOrIntegerDefault("compileSdkVersion")
 
   defaultConfig {
-    consumerProguardFiles "consumer-rules.pro"
     minSdkVersion Math.max(getExtOrIntegerDefault("minSdkVersion"), 26)
     targetSdkVersion getExtOrIntegerDefault("targetSdkVersion")
     buildConfigField "boolean", "IS_NEW_ARCHITECTURE_ENABLED", isNewArchitectureEnabled().toString()

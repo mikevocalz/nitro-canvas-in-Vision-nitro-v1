@@ -1,105 +1,103 @@
 # nitro-canvas-in-Vision
 
-A live drawing surface (Skia, WebGPU, Rive) appearing as a texture on a 3D
-mesh inside a ViroCore scene, on PICO/Quest, iOS, and visionOS.
+A shared-GPU surface bridge for React Native spatial apps. WebGPU, Rive and other renderers can produce frames into platform-native GPU memory that Viro samples directly on a 3D surface.
 
-The producer (in JS, on Dawn/Metal/Vulkan) renders into a shared GPU buffer
-(`IOSurface` on Apple, `AHardwareBuffer` on Android). Viro samples it on the
-consumer side via its existing external-texture path: `CVOpenGLESTextureCache`
-on iOS, `CVMetalTextureCache` on visionOS, an EGLImage-imported
-`GL_TEXTURE_EXTERNAL_OES` on Android. Binding to a material uses a sibling
-of Viro's existing `requiresCameraTexture` shader-modifier hook
-(`requiresExternalSurfaceTexture` + `surface_texture` sampler name).
+## Current baseline
 
-## Layout
+This is the Nitro V1 build of `0.0.2-rive.5` (published as
+`0.0.2-rive.5-nitro-v1.0`). The `0.37.1` build lives on
+`mikevocalz/nitro-canvas-in-Vision` (`decax9-three-panel`).
 
-| Path | What |
-|---|---|
-| `src/specs/CanvasSurface.nitro.ts` | Nitro HybridObject spec. |
-| `src/producers/` | `CanvasProducer` interface + three thin adapters. |
-| `src/viroreact/` | `canvasSource(surface)` prop + `useCanvasInViroInput` raycast hook. |
-| `cpp/` | Shared state machine + pure-C bridge (consumed by Swift bridging header and JNI). |
-| `ios/` | Swift HybridObject + IOSurface allocator. |
-| `android/src/main/.../` | Kotlin HybridObject + `HardwareBuffer` / `SurfaceTexture` allocator. |
-| `example/DemoScene.tsx` | Rive quad + emissive glb screen. |
-| `docs/CANVAS-SOURCE-PROP.md` | The small `@reactvision/react-viro` bridge patch. |
+- React Native integration line: **0.88.1** / React **19.3.0**.
+- Nitro Modules / Nitrogen / nitro-core: **1.0.0-alpha.nightly.138.g43e09c161101**.
+- iOS builds through SwiftPM (`Package.swift`); the podspec only lets the RN CLI discover the library.
+- TypeScript: **5.9.3**.
+- Android Rive runtime: **11.12.1**.
+- Example host: **Expo 58.0.0** + `expo-horizon-core@57.0.2`.
+- WebGPU: **react-native-webgpu 0.10.4**.
+- Viro example: private `mikevocalz/viro` fork pinned at `b4cd6aaf62ecc5f004f53da6ef271654cd19d044`.
 
-The virocore renderer changes live in
-[`expo-pico/patches/virocore/virocore-v2.55.0-nitro-canvas.patch`](../expo-pico/patches/virocore/virocore-v2.55.0-nitro-canvas.patch).
+The old `react-native-wgpu@0.5.11` patch and the old `~/viro` postinstall/AAR-copy flow are gone. Modern react-native-webgpu exposes native shared-texture memory directly, and the Viro fork already contains the canvas/Rive integration used by Danger Room.
 
-## Usage
+## Android / Quest shared GPU path
+
+The default `ahb` route allocates an `AHardwareBuffer`. Import it directly into WebGPU:
+
+```ts
+import 'react-native-webgpu'
+
+const adapter = await navigator.gpu.requestAdapter()
+const device = await adapter!.requestDevice({
+  requiredFeatures: ['rnwebgpu/native-texture' as GPUFeatureName],
+})
+
+const memory = device.importSharedTextureMemory({
+  handle: BigInt(surface.getAHardwareBufferPointer()),
+})
+const texture = memory.createTexture()
+
+memory.beginAccess(texture, false)
+// encode + submit WebGPU commands that fully write texture
+memory.endAccess(texture)
+
+await device.queue.onSubmittedWorkDone()
+surface.markDirty()
+```
+
+The example waits for queue completion before exposing a new dirty frame to Viro. The native v2 ABI already carries a fence slot for a future lower-latency sync-fd handoff, but queue completion is the current safe public path.
+
+## Rive
+
+On Android 14 / API 34+, the native Rive 11 deferred renderer draws into the CanvasSurface AHardwareBuffer using `HardwareBufferRenderer`. The Rive session owns its frame clock and exposes typed data-binding calls used by `ViroRivePanel`.
+
+## Package usage
 
 ```tsx
 import {
   createCanvasSurface,
   canvasSource,
   useCanvasInViroInput,
-  RiveProducer,
 } from 'nitro-canvas-in-Vision'
-import { ViroNode, ViroQuad, ViroMaterials } from '@reactvision/react-viro'
 
-function LiveQuad() {
-  const surface = useMemo(() => createCanvasSurface({ width: 1024, height: 1024 }), [])
-  const producer = useMemo(() => new RiveProducer({ createRuntime: makeRive }), [])
+const surface = createCanvasSurface({
+  width: 1024,
+  height: 1024,
+  androidRoute: 'ahb',
+})
 
-  useEffect(() => {
-    producer.attach(surface)
-    return () => { producer.dispose(); surface.dispose() }
-  }, [producer, surface])
-
-  useEffect(() => {
-    ViroMaterials.createMaterials({
-      live: { emissive: canvasSource(surface), diffuseColor: '#000' },
-    })
-  }, [surface])
-
-  const input = useCanvasInViroInput(surface, { width: 0.3, height: 0.3 })
-
-  return (
-    <ViroNode position={[0, 0, -1.5]}>
-      <ViroQuad width={0.3} height={0.3} materials={['live']} {...input} />
-    </ViroNode>
-  )
-}
-```
-
-`makeRive` is consumer-supplied — see "Producers" below.
-
-## Producers
-
-The package ships three `CanvasProducer` adapters that wrap your producer
-library and call `surface.markDirty()` after each submit. The library-specific
-GPU buffer import is consumer-side: each adapter takes a callback that
-resolves a `CanvasSurface` into the producer's native target.
-
-For example, `WebGPUProducer` takes:
-
-```ts
-new WebGPUProducer({
-  importSurface: async (surface) => ({ device, target }), // your Dawn import
-  setup: ({ device, target, width, height }) => ({
-    render(encoder, view) { /* your wgsl */ },
-  }),
+const source = canvasSource(surface)
+const input = useCanvasInViroInput(surface, {
+  width: 0.4,
+  height: 0.4,
 })
 ```
 
-The reason the import is consumer-side: the call shape depends on the
-installed version of `react-native-wgpu` / `@shopify/react-native-skia` /
-`@rive-app/react-native` and we want to avoid version-pinning the bridge.
+Always call `surface.dispose()` after the Viro node is gone.
 
-## Build
+## Development
 
-1. `npm install` (or `bun install`).
-2. `npm run specs` — runs nitrogen to generate the Swift/Kotlin HybridObject base classes.
-3. Apply the virocore patch and rebuild the AAR / `ViroKit.framework`. See `expo-pico/docs/VIRO-ON-PICO.md`.
-4. Apply the `canvasSource` patch to `@reactvision/react-viro`. See `docs/CANVAS-SOURCE-PROP.md`.
+Git installs run `prepare -> build -> tsc`, producing the declared `lib/` JavaScript and type entry points automatically.
 
-## Design notes worth knowing
+```bash
+npm install
+npm run typecheck
+npm run lint-ci
+npm run specs
+```
 
-- `markDirty()` is the only knob. Producers call it after their GPU submit; Viro re-imports on its next frame. Static canvas = zero re-render.
-- The cross-API fence is the producer's responsibility (`MTLSharedEvent` or commit+wait on Apple, `EGL_ANDROID_native_fence_sync` or a Vulkan external semaphore on Android).
-- Bind through the material's **emissive** channel for displays-on-3D-models so scene lighting doesn't dim the content.
-- Match the producer's color space. The `sRGB` flag on `createCanvasSurface` (defaults to true) maps to `MTLPixelFormatBGRA8Unorm_sRGB` / `GL_SRGB8_ALPHA8`.
+## Expo 58 / Quest example
+
+`example-app/` is the current acceptance host, not a historical Expo fixture.
+
+```bash
+cd example-app
+npm install
+npx expo prebuild --platform android --clean
+npm run android:mobile
+npm run android:quest
+```
+
+The example requires GitHub credentials that can read the private `mikevocalz/viro` fork.
 
 ## License
 

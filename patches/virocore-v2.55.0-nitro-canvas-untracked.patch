@@ -1,0 +1,162 @@
+--- /dev/null
++++ b/ViroRenderer/VROExternalSurfaceTextureRegistry.cpp
+@@ -0,0 +1,110 @@
++//
++//  VROExternalSurfaceTextureRegistry.cpp
++//  ViroRenderer
++//
++
++#include "VROExternalSurfaceTextureRegistry.h"
++#include "VROLog.h"
++
++#include <atomic>
++#include <mutex>
++#include <unordered_map>
++
++#if defined(__ANDROID__) || defined(__APPLE__)
++#include <dlfcn.h>
++#endif
++
++namespace {
++
++std::mutex &registryMutex() {
++    static std::mutex m;
++    return m;
++}
++
++std::unordered_map<int, std::weak_ptr<VROExternalSurfaceTexture>> &registry() {
++    static std::unordered_map<int, std::weak_ptr<VROExternalSurfaceTexture>> r;
++    return r;
++}
++
++VROExternalSurfaceTextureRegistry::LookupFn resolveLookup() {
++    static VROExternalSurfaceTextureRegistry::LookupFn cached = nullptr;
++    static bool attempted = false;
++    if (cached || attempted) return cached;
++    attempted = true;
++
++#if defined(__ANDROID__) || defined(__APPLE__)
++    // RTLD_NOLOAD: only succeed if NitroCanvasInVision is already loaded by
++    // the consumer app (via System.loadLibrary in the Kotlin NativeBridge).
++    void *handle = dlopen("libNitroCanvasInVision.so",
++                          RTLD_LAZY | RTLD_NOLOAD);
++    if (handle == nullptr) {
++        // On macOS the suffix is different; try .dylib too for completeness.
++        handle = dlopen("libNitroCanvasInVision.dylib",
++                        RTLD_LAZY | RTLD_NOLOAD);
++    }
++    if (handle == nullptr) {
++        // Allow normal load too — some Android builds don't pre-load the
++        // canvas package early enough for RTLD_NOLOAD to find it.
++        handle = dlopen("libNitroCanvasInVision.so", RTLD_LAZY);
++    }
++    if (handle != nullptr) {
++        cached = reinterpret_cast<VROExternalSurfaceTextureRegistry::LookupFn>(
++            dlsym(handle, "nitro_canvas_lookup_v2"));
++    }
++#endif
++    return cached;
++}
++
++} // namespace
++
++void VROExternalSurfaceTextureRegistry::registerSurface(
++    int surfaceId, std::shared_ptr<VROExternalSurfaceTexture> texture) {
++    std::lock_guard<std::mutex> lock(registryMutex());
++    registry()[surfaceId] = texture;
++}
++
++void VROExternalSurfaceTextureRegistry::unregisterSurface(int surfaceId) {
++    std::lock_guard<std::mutex> lock(registryMutex());
++    registry().erase(surfaceId);
++}
++
++bool VROExternalSurfaceTextureRegistry::tryLookup(
++    int surfaceId, VROSharedTextureHandle *out) {
++    auto fn = resolveLookup();
++    if (!fn) return false;
++    return fn(surfaceId, out);
++}
++
++void VROExternalSurfaceTextureRegistry::refreshAll(
++    std::shared_ptr<VRODriver> &driver) {
++    auto fn = resolveLookup();
++
++    static std::atomic<bool> loggedLookup{false};
++    static std::atomic<uint32_t> updateCount{0};
++    if (!loggedLookup.exchange(true)) {
++        pinfo("Nitro Canvas: refreshAll first call (lookup=%p)", (void *)fn);
++    }
++    if (!fn) return;
++
++    std::lock_guard<std::mutex> lock(registryMutex());
++    auto it = registry().begin();
++    while (it != registry().end()) {
++        auto tex = it->second.lock();
++        if (!tex) {
++            it = registry().erase(it);
++            continue;
++        }
++        VROSharedTextureHandle handle{};
++        handle.structSize = sizeof(handle);
++        handle.abiVersion = NITRO_CANVAS_ABI_VERSION;
++        if (fn(it->first, &handle)) {
++            tex->updateFromHandle(handle, driver);
++            uint32_t n = updateCount.fetch_add(1) + 1;
++            if (n == 1 || n % 60 == 0) {
++                pinfo("Nitro Canvas: updated surface %d (%dx%d) [n=%u]",
++                      it->first, handle.width, handle.height, n);
++            }
++        }
++        ++it;
++    }
++}
+--- /dev/null
++++ b/ViroRenderer/VROExternalSurfaceTextureRegistry.h
+@@ -0,0 +1,46 @@
++//
++//  VROExternalSurfaceTextureRegistry.h
++//  ViroRenderer
++//
++//  Tracks live VROExternalSurfaceTextures keyed by external surface id
++//  (assigned by the NitroCanvasInVision package). The renderer calls
++//  refreshAll() each frame to consume any dirty payload and update the
++//  texture substrate.
++//
++//  The lookup function lives in libNitroCanvasInVision.so and is resolved
++//  via dlsym on first use, so ViroCore has no build-time dependency on
++//  the canvas package.
++//
++
++#ifndef VROExternalSurfaceTextureRegistry_h
++#define VROExternalSurfaceTextureRegistry_h
++
++#include <memory>
++#include "VROExternalSurfaceTexture.h"
++
++class VRODriver;
++
++class VROExternalSurfaceTextureRegistry {
++public:
++    // `nitro_canvas_lookup_v2`, exported by libNitroCanvasInVision.so. The
++    // signature comes from the shared ABI header, not a local redeclaration.
++    using LookupFn = NitroCanvasLookupFn;
++
++    // Bind a texture to a surface id. The registry holds a weak_ptr so the
++    // texture is freed once the owning material drops it.
++    static void registerSurface(int surfaceId,
++                                std::shared_ptr<VROExternalSurfaceTexture> texture);
++    static void unregisterSurface(int surfaceId);
++
++    // One-shot lookup. Returns false if the canvas package is not loaded or
++    // the surface has no dirty payload. Used by the JNI bridge to size the
++    // initial texture before the first frame.
++    static bool tryLookup(int surfaceId, VROSharedTextureHandle *out);
++
++    // Called from the renderer once per frame. For each registered surface,
++    // calls the canvas package's lookup() and, if a payload comes back,
++    // forwards it to texture->updateFromHandle().
++    static void refreshAll(std::shared_ptr<VRODriver> &driver);
++};
++
++#endif /* VROExternalSurfaceTextureRegistry_h */

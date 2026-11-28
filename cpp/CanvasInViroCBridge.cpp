@@ -1,6 +1,8 @@
 #include "CanvasInViroCBridge.h"
 #include "CanvasInViroCore.h"
 
+#include <unistd.h>  // ::close for FD ownership transfer
+
 using nitrocanvasinVision::CanvasInViroCore;
 using nitrocanvasinVision::BackingRoute;
 using nitrocanvasinVision::PointerPhase;
@@ -44,18 +46,31 @@ void CIVSubmitFrame(int id,
                     uint32_t  surfaceTextureGLId) {
     auto core = resolve(id);
     if (!core) return;
-    SharedHandlePayload p;
+    SharedHandlePayload p {};
+    p.structSize = sizeof(p);
+    p.abiVersion = NITRO_CANVAS_ABI_VERSION;
     p.width  = width;
     p.height = height;
-    p.sRGB   = sRGB;
+    p.flags  = sRGB ? NITRO_CANVAS_FLAG_SRGB : 0u;
     p.iosurface          = iosurface;
     p.ahardwareBuffer    = ahardwareBuffer;
     p.surfaceTextureGLId = surfaceTextureGLId;
+    // fenceFd stays 0 from the value-init above; submitFrame() overwrites it
+    // with -1 because the CPU-readback path has no fence to hand over.
     core->submitFrame(p);
 }
 
 void CIVMarkDirty(int id) {
     if (auto core = resolve(id)) core->markDirty();
+}
+
+void CIVSignalFrameReady(int id, int fenceFd) {
+    if (auto core = resolve(id)) {
+        core->signalFrameReady(fenceFd);
+    } else if (fenceFd >= 0) {
+        // Surface gone; the producer's fence FD would leak otherwise.
+        ::close(fenceFd);
+    }
 }
 
 void CIVResize(int id, int width, int height) {

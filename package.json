@@ -1,7 +1,7 @@
 {
   "name": "nitro-canvas-in-Vision",
-  "version": "0.0.2-rive.4-nitro-v1.0",
-  "description": "nitro-canvas-in-Vision",
+  "version": "0.0.2-rive.5-nitro-v1.0",
+  "description": "Zero-copy shared GPU canvas and native Rive runtime for Viro/React Native spatial surfaces.",
   "main": "lib/index",
   "module": "lib/index",
   "types": "lib/index.d.ts",
@@ -26,82 +26,69 @@
     "app.plugin.js",
     "nitro.json",
     "*.podspec",
-    "README.md",
-    "android/consumer-rules.pro"
+    "docs"
   ],
   "scripts": {
+    "build": "npm run specs",
     "typecheck": "nitrogen && tsc --noEmit",
     "clean": "rm -rf android/build node_modules/**/android/build lib",
-    "lint": "eslint \"**/*.{js,ts,tsx}\" --fix",
-    "lint-ci": "eslint \"**/*.{js,ts,tsx}\" -f @jamesacarr/github-actions --max-warnings 0",
+    "lint": "eslint . --fix",
+    "lint-ci": "eslint . --max-warnings 0",
     "typescript": "tsc",
-    "specs": "nitrogen --logLevel=\"debug\" && tsc"
+    "specs": "nitrogen --logLevel=\"debug\" && tsc",
+    "release:branches": "node scripts/build-release-branches.mjs",
+    "prepare": "npm run build"
   },
   "keywords": [
     "react-native",
-    "nitro"
+    "nitro",
+    "viro",
+    "webgpu",
+    "rive",
+    "visionos",
+    "quest",
+    "spatial"
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mrousavy/nitro.git"
+    "url": "git+https://github.com/mikevocalz/nitro-canvas-in-Vision-nitro-v1.git"
   },
   "author": "Marc Rousavy <me@mrousavy.com> (https://github.com/mrousavy)",
+  "contributors": [
+    "mikevocalz"
+  ],
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/mrousavy/nitro/issues"
+    "url": "https://github.com/mikevocalz/nitro-canvas-in-Vision-nitro-v1/issues"
   },
-  "homepage": "https://github.com/mrousavy/nitro#readme",
+  "homepage": "https://github.com/mikevocalz/nitro-canvas-in-Vision-nitro-v1#readme",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/"
   },
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "devDependencies": {
-    "@react-native/codegen": "0.88.0-rc.2",
-    "@react-native/eslint-config": "0.85.3",
-    "@types/react": "^19.2.15",
-    "@webgpu/types": "0.1.70",
-    "eslint": "^9.39.4",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-prettier": "^5.5.5",
-    "nitrogen": "1.0.0-alpha.nightly.100.g107f6fc66597",
-    "prettier": "^3.8.3",
+    "@react-native/eslint-config": "0.88.1",
+    "@types/react": "19.3.0",
+    "@webgpu/types": "0.1.74",
+    "eslint": "9.39.5",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-plugin-prettier": "5.5.6",
+    "nitro-core": "1.0.0-alpha.nightly.138.g43e09c161101",
+    "nitrogen": "1.0.0-alpha.nightly.138.g43e09c161101",
+    "prettier": "3.9.9",
     "react": "19.3.0",
-    "react-native": "0.88.0",
-    "react-native-nitro-modules": "1.0.0-alpha.nightly.100.g107f6fc66597",
-    "typescript": "7.0.2",
-    "nitro-core": "1.0.0-alpha.nightly.100.g107f6fc66597"
+    "react-native": "0.88.1",
+    "react-native-nitro-modules": "1.0.0-alpha.nightly.138.g43e09c161101",
+    "typescript": "5.9.3"
   },
   "peerDependencies": {
     "nitro-core": "*",
-    "react": "*",
-    "react-native": ">=0.88.0",
+    "react": ">=19.2 <20",
+    "react-native": ">=0.88 <0.89",
     "react-native-nitro-modules": "*"
   },
-  "eslintConfig": {
-    "root": true,
-    "extends": [
-      "@react-native",
-      "prettier"
-    ],
-    "plugins": [
-      "prettier"
-    ],
-    "rules": {
-      "prettier/prettier": [
-        "warn",
-        {
-          "quoteProps": "consistent",
-          "singleQuote": true,
-          "tabWidth": 2,
-          "trailingComma": "es5",
-          "useTabs": false
-        }
-      ]
-    }
-  },
-  "eslintIgnore": [
-    "node_modules/",
-    "lib/"
-  ],
   "prettier": {
     "quoteProps": "consistent",
     "singleQuote": true,
