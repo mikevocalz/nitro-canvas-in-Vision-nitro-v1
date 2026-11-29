@@ -57,6 +57,10 @@ jobs:
         if: ${{ env.VIRO_REPO_TOKEN != '' }}
         working-directory: example-app/android
         run: ./gradlew :nitro-canvas-in-Vision:compileDebugKotlin --stacktrace
+      - name: Unit-test the Nitro Rive bridge
+        if: ${{ env.VIRO_REPO_TOKEN != '' }}
+        working-directory: example-app/android
+        run: ./gradlew :nitro-canvas-in-Vision:testDebugUnitTest --stacktrace
       - name: Private Viro credential notice
         if: ${{ env.VIRO_REPO_TOKEN == '' }}
         run: echo "Skipping private Viro native host compile; set VIRO_REPO_TOKEN to enable it."
