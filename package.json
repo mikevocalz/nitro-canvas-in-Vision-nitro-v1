@@ -38,7 +38,8 @@
     "typescript": "tsc",
     "specs": "nitrogen --logLevel=\"debug\" && tsc",
     "release:branches": "node scripts/build-release-branches.mjs",
-    "prepare": "npm run build"
+    "prepare": "npm run build",
+    "check:bridge-payloads": "node scripts/check-bridge-payloads.mjs"
   },
   "keywords": [
     "react-native",

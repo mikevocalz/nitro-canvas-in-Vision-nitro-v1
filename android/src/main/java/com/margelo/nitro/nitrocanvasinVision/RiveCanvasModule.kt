@@ -3,6 +3,7 @@ package com.margelo.nitro.nitrocanvasinVision
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
+import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
@@ -75,10 +76,11 @@ internal class RiveCanvasModule(
             try {
                 bridge.attach()
                 promise.resolve(
-                    mapOf(
-                        "sessionId" to sessionId,
-                        "artboardWidth" to bridge.width,
-                        "artboardHeight" to bridge.height,
+                    RiveCreateResult.write(
+                        Arguments.createMap(),
+                        sessionId,
+                        bridge.width,
+                        bridge.height,
                     ),
                 )
             } catch (error: Throwable) {
