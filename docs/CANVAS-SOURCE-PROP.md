@@ -30,6 +30,6 @@ The current WebGPU example waits for `device.queue.onSubmittedWorkDone()` before
 
 ## Current Viro pin
 
-`b4cd6aaf62ecc5f004f53da6ef271654cd19d044`
+`4f7d5f6a8698a41901387860ea9bff53267cf686`
 
 Update the Viro and Nitro consumers together whenever the shared-texture ABI changes.

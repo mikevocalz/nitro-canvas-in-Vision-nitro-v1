@@ -14,12 +14,13 @@ type TrackedHandsState = TrackedHands & {
   clear: () => void
 }
 
-// Decision: the store is fed only by ViroVRSceneNavigator's onHandUpdate
-// (components/ViroVRSceneNavigator.tsx:127 in @reactvision/react-viro
-// b4cd6aa), whose payload is ViroHandUpdateEvent. That Viro build declares the
-// prop and registers "onHandUpdateViro" in VRTVRSceneNavigatorManager.java,
-// but no native code dispatches it, so both hands stay null and
-// TrackedHandSkeletons renders nothing until Viro emits joint data.
+// Fed by ViroVRSceneNavigator's onHandUpdate (see CanvasQuestVrEntryPoint).
+// On Quest and other OpenXR headsets Viro reads both hands through
+// XR_EXT_hand_tracking once per rendered frame and sends a
+// ViroHandUpdateEvent while at least one hand is tracked: each hand is a
+// ViroHandJoints map of 25 joints (position in scene metres, radius) or null
+// when untracked. When both hands are lost one last event sets both to null,
+// so TrackedHandSkeletons stops drawing them. Other platforms never fire it.
 export const useTrackedHandsStore = create<TrackedHandsState>()((set) => ({
   left: null,
   right: null,

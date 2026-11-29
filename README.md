@@ -16,7 +16,7 @@ This is the Nitro V1 build of `0.0.2-rive.5` (published as
 - Example host: **Expo 58.0.0** + `expo-horizon-core@57.0.2`.
   Its Nitro pins follow the library (nightly.138, RN 0.88.1).
 - WebGPU: **react-native-webgpu 0.10.4**.
-- Viro example: private `mikevocalz/viro` fork pinned at `b4cd6aaf62ecc5f004f53da6ef271654cd19d044`.
+- Viro example: `mikevocalz/viro` fork pinned at `4f7d5f6a8698a41901387860ea9bff53267cf686`.
 
 The old `react-native-wgpu@0.5.11` patch and the old `~/viro` postinstall/AAR-copy flow are gone. Modern react-native-webgpu exposes native shared-texture memory directly, and the Viro fork already contains the canvas/Rive integration used by Danger Room.
 
