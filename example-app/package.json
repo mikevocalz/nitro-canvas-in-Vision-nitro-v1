@@ -13,13 +13,14 @@
     "expo": "58.0.0",
     "expo-build-properties": "58.0.9",
     "expo-dev-client": "58.0.9",
-    "expo-horizon-core": "57.0.2",
+    "expo-horizon-core": "58.0.1",
     "nitro-canvas-in-Vision": "file:..",
     "nitro-core": "1.0.0-alpha.nightly.138.g43e09c161101",
     "react": "19.3.0",
     "react-native": "0.88.1",
     "react-native-nitro-modules": "1.0.0-alpha.nightly.138.g43e09c161101",
-    "react-native-webgpu": "0.10.4"
+    "react-native-webgpu": "0.10.4",
+    "zustand": "5.1.0"
   },
   "devDependencies": {
     "@types/react": "19.3.0",

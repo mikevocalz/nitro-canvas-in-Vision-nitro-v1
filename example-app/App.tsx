@@ -37,7 +37,9 @@ export default function App() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#0a0f1e" />
+      {/* RN 0.88 StatusBarProps has no backgroundColor: Android draws edge to
+          edge, so the container's #0a0f1e already fills the area behind it. */}
+      <StatusBar barStyle="light-content" />
 
       <View style={styles.header}>
         <Text style={styles.title}>nitro-canvas-in-Vision</Text>
