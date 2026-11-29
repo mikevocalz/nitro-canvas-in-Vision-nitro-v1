@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@reactvision/react-viro": "git+ssh://git@github.com/mikevocalz/viro.git#b4cd6aaf62ecc5f004f53da6ef271654cd19d044",
+    "@reactvision/react-viro": "git+ssh://git@github.com/mikevocalz/viro.git#4f7d5f6a8698a41901387860ea9bff53267cf686",
     "expo": "58.0.0",
     "expo-build-properties": "58.0.9",
     "expo-dev-client": "58.0.9",
