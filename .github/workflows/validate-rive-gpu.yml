@@ -38,29 +38,46 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm install --no-audit --no-fund
-      - name: Configure private Viro checkout
-        if: ${{ env.VIRO_REPO_TOKEN != '' }}
-        run: git config --global url."https://x-access-token:${VIRO_REPO_TOKEN}@github.com/".insteadOf "ssh://git@github.com/"
+      # example-app pins @reactvision/react-viro as a git+ssh URL. mikevocalz/viro
+      # is public, so rewrite it to anonymous HTTPS; use the token only if set.
+      - name: Configure Viro checkout over HTTPS
+        run: |
+          if [ -n "$VIRO_REPO_TOKEN" ]; then
+            git config --global url."https://x-access-token:${VIRO_REPO_TOKEN}@github.com/".insteadOf "ssh://git@github.com/"
+          else
+            git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
+          fi
       - name: Install Expo 58 example host
-        if: ${{ env.VIRO_REPO_TOKEN != '' }}
         working-directory: example-app
         run: npm install --no-audit --no-fund
-      - name: Typecheck Expo 58 example host
-        if: ${{ env.VIRO_REPO_TOKEN != '' }}
-        working-directory: example-app
-        run: npm run typecheck
       - name: Prebuild Android host
-        if: ${{ env.VIRO_REPO_TOKEN != '' }}
         working-directory: example-app
         run: npx expo prebuild --platform android --clean --no-install
       - name: Compile Nitro Rive bridge
-        if: ${{ env.VIRO_REPO_TOKEN != '' }}
         working-directory: example-app/android
         run: ./gradlew :nitro-canvas-in-Vision:compileDebugKotlin --stacktrace
       - name: Unit-test the Nitro Rive bridge
-        if: ${{ env.VIRO_REPO_TOKEN != '' }}
         working-directory: example-app/android
         run: ./gradlew :nitro-canvas-in-Vision:testDebugUnitTest --stacktrace
-      - name: Private Viro credential notice
-        if: ${{ env.VIRO_REPO_TOKEN == '' }}
-        run: echo "Skipping private Viro native host compile; set VIRO_REPO_TOKEN to enable it."
+      # Gradle prints no test names, so list each JUnit result from the run.
+      - name: Report bridge unit-test results
+        if: ${{ !cancelled() }}
+        working-directory: example-app/android
+        run: |
+          project_dir=$(./gradlew -q :nitro-canvas-in-Vision:properties | sed -n 's/^buildDir: //p')
+          results=$(find "$project_dir/test-results/testDebugUnitTest" -name 'TEST-*.xml' 2>/dev/null)
+          if [ -z "$results" ]; then
+            echo "No JUnit results under $project_dir/test-results/testDebugUnitTest"
+            exit 1
+          fi
+          for xml in $results; do
+            grep -o '<testsuite [^>]*>' "$xml"
+            grep -o '<testcase name="[^"]*" classname="[^"]*"' "$xml"
+            if grep -q '<failure\|<error' "$xml"; then exit 1; fi
+          done
+      # Runs after the Gradle steps so a host typecheck failure does not hide
+      # the bridge compile and unit-test results.
+      - name: Typecheck Expo 58 example host
+        if: ${{ !cancelled() }}
+        working-directory: example-app
+        run: npm run typecheck
