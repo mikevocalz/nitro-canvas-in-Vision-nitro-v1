@@ -50,9 +50,6 @@ jobs:
       - name: Install Expo 58 example host
         working-directory: example-app
         run: npm install --no-audit --no-fund
-      - name: Typecheck Expo 58 example host
-        working-directory: example-app
-        run: npm run typecheck
       - name: Prebuild Android host
         working-directory: example-app
         run: npx expo prebuild --platform android --clean --no-install
@@ -62,3 +59,9 @@ jobs:
       - name: Unit-test the Nitro Rive bridge
         working-directory: example-app/android
         run: ./gradlew :nitro-canvas-in-Vision:testDebugUnitTest --stacktrace
+      # Runs after the Gradle steps so a host typecheck failure does not hide
+      # the bridge compile and unit-test results.
+      - name: Typecheck Expo 58 example host
+        if: ${{ !cancelled() }}
+        working-directory: example-app
+        run: npm run typecheck
