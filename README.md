@@ -5,8 +5,8 @@ A shared-GPU surface bridge for React Native spatial apps. WebGPU, Rive and othe
 ## Current baseline
 
 This is the Nitro V1 build of `0.0.2-rive.5` (published as
-`0.0.2-rive.5-nitro-v1.0`). The `0.37.1` build lives on
-`mikevocalz/nitro-canvas-in-Vision` (`decax9-three-panel`).
+`0.0.2-rive.5-nitro-v1.0`). It was ported from the `0.37.1` build at
+`mikevocalz/nitro-canvas-in-Vision` commit `aa581cd833a7`.
 
 - React Native integration line: **0.88.1** / React **19.3.0**.
 - Nitro Modules / Nitrogen / nitro-core: **1.0.0-alpha.nightly.138.g43e09c161101**.
